@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tek Div ile CSS Göz Çizimi — İnteraktif Sunum</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            cream: '#FAF3E3',
+            creamDark: '#EFE4CC',
+            navy: '#1E3A5F',
+            navyDark: '#132640',
+            coral: '#E76F51',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Tam Ekran Kilidi: Kaydırma yok, tam genişlik */
+    html, body {
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Özel 3D Sahne ve Katman Animasyonları */
+    .perspective-stage {
+      perspective: 950px;
+    }
+
+    .eye-assembly {
+      position: relative;
+      width: 240px;
+      height: 240px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      transform-style: preserve-3d;
+      transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .eye-assembly.exploded {
+      transform: rotateX(56deg) rotateZ(-28deg) translateY(10px);
+    }
+
+    /* Katman 1: Ana Div (Turuncu Göz Bebeği) */
+    .layer-pupil {
+      width: 40px;
+      height: 40px;
+      background-color: #E76F51;
+      border-radius: 50%;
+      position: relative;
+      z-index: 30;
+      transition: all 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 4px 12px rgba(231, 111, 81, 0.25);
+    }
+
+    .eye-assembly.exploded .layer-pupil {
+      transform: translateZ(95px);
+      box-shadow: 0 24px 28px rgba(30, 58, 95, 0.25);
+    }
+
+    /* Katman 2: ::after (Krem İris Boşluğu) */
+    .layer-iris {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 80px;
+      height: 80px;
+      background-color: #FAF3E3;
+      border-radius: 50%;
+      z-index: 20;
+      transform: translate(-50%, -50%) translateZ(0px);
+      transition: all 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .eye-assembly.exploded .layer-iris {
+      transform: translate(-50%, -50%) translateZ(45px);
+      border: 2px dashed rgba(30, 58, 95, 0.45);
+      box-shadow: 0 20px 25px rgba(30, 58, 95, 0.2);
+    }
+
+    /* Katman 3: ::before (Lacivert Dış Çerçeve) */
+    .layer-sclera {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 150px;
+      height: 150px;
+      background-color: #1E3A5F;
+      border-radius: 100% 0 100% 0;
+      z-index: 10;
+      transform: translate(-50%, -50%) rotate(45deg) translateZ(0px);
+      transition: background-color 0.4s ease, opacity 0.4s ease, box-shadow 0.55s ease;
+    }
+
+    .eye-assembly.exploded .layer-sclera {
+      transform: translate(-50%, -50%) rotate(45deg) translateZ(-10px) !important;
+      border-radius: 100% 0 100% 0 !important;
+      box-shadow: 0 25px 35px rgba(19, 38, 64, 0.35);
+    }
+
+    /* Görünürlük Durumları */
+    .layer-hidden {
+      opacity: 0 !important;
+      pointer-events: none;
+      scale: 0.65;
+    }
+
+    /* Izgara Arka Plan Deseni */
+    .bg-grid-pattern {
+      background-image: radial-gradient(rgba(30, 58, 95, 0.15) 1px, transparent 1px);
+      background-size: 18px 18px;
+    }
+
+    /* Yatay Sekme Kaydırma Çubuğu Gizleme (Mobilde temiz görünüm) */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Özel Range Slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: #DFD2B5;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 18px;
+      width: 18px;
+      border-radius: 50%;
+      background: #1E3A5F;
+      border: 3px solid #FAF3E3;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
+      margin-top: -6px;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      background: #E76F51;
+    }
+
+    /* Kod Paneli İç Kaydırma (Sadece dar ekranlarda gerekirse) */
+    .code-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .code-scroll::-webkit-scrollbar-thumb {
+      background: rgba(250, 243, 227, 0.2);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="bg-cream text-navy antialiased selection:bg-coral selection:text-white flex flex-col justify-between">
+
+  <!-- ÜST BAR: Başlık ve Sekmeli Sayfa Geçişleri (Tam Genişlik) -->
+  <header class="w-full shrink-0 border-b border-navy/15 bg-cream/90 backdrop-blur-md px-4 sm:px-6 py-2.5 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2.5 z-30">
+    <!-- Sol Marka -->
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-navy flex items-center justify-center shadow-sm shrink-0">
+          <span class="w-3.5 h-3.5 bg-coral rounded-full border-2 border-cream"></span>
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-extrabold text-navy tracking-tight leading-none">
+            Tek <code class="font-mono bg-navy/10 px-1 py-0.5 rounded text-xs sm:text-sm">&lt;div&gt;</code> Geometrik Göz Rehberi
+          </h1>
+          <span class="text-[11px] font-medium text-navy/65 hidden sm:inline">Merkezden Dışa Katman Mimarisi (div → ::after → ::before)</span>
+        </div>
+      </div>
+
+      <!-- Mobil Hızlı Adım Rozeti -->
+      <span id="mobile-step-badge" class="xl:hidden text-xs font-bold px-2.5 py-1 rounded-lg bg-coral/15 text-coral">
+        1 / 6
+      </span>
+    </div>
+
+    <!-- Sekmeli Sayfalar (Tab Navigation) -->
+    <nav aria-label="Adım Sekmeleri" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 xl:pb-0">
+      <button type="button" data-step="1" class="step-tab shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer">
+        1. Tuval &amp; Merkez
+      </button>
+      <button type="button" data-step="2" class="step-tab shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer">
+        2. Göz Bebeği (div)
+      </button>
+      <button type="button" data-step="3" class="step-tab shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer">
+        3. Lacivert Çerçeve (::before)
+      </button>
+      <button type="button" data-step="4" class="step-tab shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer">
+        4. Ortası Boş İllüzyon (::after)
+      </button>
+      <button type="button" data-step="5" class="step-tab shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer">
+        5. 3D Katman Mimarisi
+      </button>
+      <button type="button" data-step="6" class="step-tab shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer">
+        6. Tam Kod
+      </button>
+      <button type="button" data-step="7" class="step-tab shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer">
+        ★ Bonus: Eksen Ortalama
+      </button>
+    </nav>
+  </header>
+
+  <!-- ORTA ÇALIŞMA ALANI: Tam Genişlik & Kalan Tüm Yükseklik (Split Bento) -->
+  <main class="w-full flex-1 min-h-0 p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-5 overflow-hidden">
+
+    <!-- SOL PANEL (6 Kolon): Canlı İnteraktif Görsel Sahne -->
+    <section class="lg:col-span-6 h-full min-h-0 bg-white/80 border border-navy/15 rounded-2xl sm:rounded-3xl p-4 sm:p-5 flex flex-col justify-between shadow-sm relative overflow-hidden">
+      
+      <!-- Sahne Üst Bilgi Çubuğu -->
+      <div class="flex items-center justify-between gap-2 shrink-0 z-10">
+        <div class="flex items-center gap-2">
+          <span id="stage-step-pill" class="text-xs font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-coral/15 text-coral">
+            Sayfa 1 / 6
+          </span>
+          <span id="stage-subtitle" class="text-xs font-semibold text-navy/70 hidden sm:inline">
+            Flexbox Merkezleme Sahnesi
+          </span>
+        </div>
+
+        <!-- 3D Katman Ayırıcı (Özellikle Adım 5'te vurgulanır, her zaman erişilebilir) -->
+        <button id="toggle-3d-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-navy text-cream hover:bg-navyDark transition shadow-sm cursor-pointer">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
+          </svg>
+          <span id="toggle-3d-text">3D Katmanları Ayır</span>
+        </button>
+      </div>
+
+      <!-- Merkez Canlı Çizim Alanı -->
+      <div class="relative flex-1 min-h-0 my-3 bg-cream bg-grid-pattern rounded-2xl border border-navy/10 flex items-center justify-center overflow-hidden perspective-stage">
+        
+        <!-- X / Y Merkez Eksen Kılavuzları -->
+        <div id="axis-guides" class="absolute inset-0 pointer-events-none flex items-center justify-center transition-opacity duration-300">
+          <div class="w-full h-px border-t border-dashed border-navy/30"></div>
+          <div class="h-full w-px border-l border-dashed border-navy/30 absolute"></div>
+          <span class="absolute top-2.5 left-3 text-[10px] font-mono font-semibold text-navy/50 bg-cream/80 px-1.5 py-0.5 rounded">
+            body { display: flex; justify-content: center; align-items: center; }
+          </span>
+        </div>
+
+        <!-- 150x150 Referans Kare Kılavuzu (Adım 3'te görünür) -->
+        <div id="square-guide" class="hidden w-[150px] h-[150px] border-2 border-dashed border-coral/60 absolute pointer-events-none flex items-start justify-start p-1">
+          <span class="text-[9px] font-mono font-bold text-coral bg-cream/90 px-1 rounded">150×150 Kare</span>
+        </div>
+
+        <!-- Göz Katmanları Topluluğu -->
+        <div id="eye-assembly" class="eye-assembly">
+          <!-- div (En Önde: z-index: 0) -->
+          <div id="visual-pupil" class="layer-pupil layer-hidden" title="div (40x40 Turuncu Göz Bebeği)"></div>
+          <!-- ::after (Ortada: z-index: -1) -->
+          <div id="visual-iris" class="layer-iris layer-hidden" title="div::after (80x80 Krem Boşluk)"></div>
+          <!-- ::before (En Arkada: z-index: -2) -->
+          <div id="visual-sclera" class="layer-sclera layer-hidden" title="div::before (150x150 Lacivert Çerçeve)"></div>
+        </div>
+
+        <!-- 3D Açıklama Rozetleri -->
+        <div id="exploded-legend" class="hidden absolute bottom-2.5 inset-x-2.5 bg-navy/95 text-cream backdrop-blur-sm rounded-xl px-3 py-2 text-[11px] flex flex-wrap justify-around gap-2 shadow-md">
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-coral"></span> <b>div</b> (z-index: 0)</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-cream border border-white/40"></span> <b>::after</b> (z-index: -1)</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-navy border border-white/40 rotate-45"></span> <b>::before</b> (z-index: -2)</span>
+        </div>
+
+        <!-- Adım 7 (Bonus): X & Y Eksen Ortalama Simülasyon Sahnesi -->
+        <div id="axis-lab-stage" class="hidden w-full h-full flex-col items-center justify-center p-4">
+          <div class="relative w-52 h-52 sm:w-56 sm:h-56 bg-coral/15 border-2 border-coral rounded-2xl shadow-sm">
+            <!-- Yatay X Ekseni (top: 50%) -->
+            <div class="absolute top-1/2 -inset-x-6 border-t-2 border-dashed border-navy/45 pointer-events-none"></div>
+            <span class="absolute top-1/2 -right-14 -translate-y-1/2 text-[10px] font-mono font-bold bg-white px-1.5 py-0.5 rounded border border-navy/15 text-navy">
+              top: 50%
+            </span>
+
+            <!-- Dikey Y Ekseni (left: 50%) -->
+            <div class="absolute left-1/2 -inset-y-6 border-l-2 border-dashed border-navy/45 pointer-events-none"></div>
+            <span class="absolute -bottom-6 left-1/2 -translate-x-1/2 text-[10px] font-mono font-bold bg-white px-1.5 py-0.5 rounded border border-navy/15 text-navy">
+              left: 50%
+            </span>
+
+            <!-- Ebeveyn Sol-Üst Köşe Etiketi -->
+            <span class="absolute top-1.5 left-2 text-[10px] font-mono font-bold text-navy/60">(0, 0)</span>
+
+            <!-- Hareket Eden Çocuk Kutu -->
+            <div id="axis-child-box" class="absolute w-24 h-24 sm:w-28 sm:h-28 bg-navy/90 border-2 border-white rounded-xl text-cream flex flex-col items-center justify-center text-center p-2 shadow-lg transition-all duration-500 ease-out" style="top: 50%; left: 50%; transform: translate(-50%, -50%);">
+              <!-- Sol-Üst Referans Noktası (Origin Dot) -->
+              <span class="w-3.5 h-3.5 rounded-full bg-amber-400 border-2 border-navyDark absolute -top-1.5 -left-1.5 shadow" title="Kutunun sol-üst referans noktası"></span>
+              <span id="axis-box-label" class="text-[11px] font-bold leading-tight">Tam Eksen Merkezli ✓</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sahne Altı Bağlamsal Kontrol Çubuğu (Adıma göre değişir) -->
+      <div id="stage-bottom-bar" class="shrink-0 bg-cream/80 border border-navy/10 rounded-xl p-3">
+        <!-- Varsayılan Katman Durum Özeti -->
+        <div id="default-layer-status" class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span class="font-bold text-navy">Aktif Katmanlar:</span>
+          <div class="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+            <span id="pill-div" class="px-2 py-0.5 rounded-md bg-navy/10 text-navy/50 transition">div (40px)</span>
+            <span id="pill-before" class="px-2 py-0.5 rounded-md bg-navy/10 text-navy/50 transition">::before (150px)</span>
+            <span id="pill-after" class="px-2 py-0.5 rounded-md bg-navy/10 text-navy/50 transition">::after (80px)</span>
+          </div>
+        </div>
+
+        <!-- Adım 3 Özel Geometri Kaydırıcıları (Kare -> Göz Dönüşümü) -->
+        <div id="lab-controls" class="hidden grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <div class="flex justify-between text-[11px] font-bold text-navy mb-1">
+              <span>Köşe Bükümü (<code class="font-mono text-coral">border-radius</code>)</span>
+              <span id="radius-val-label" class="font-mono bg-navy text-cream px-1.5 rounded">100% 0 100% 0</span>
+            </div>
+            <input id="radius-slider" type="range" min="0" max="100" value="100" class="w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between text-[11px] font-bold text-navy mb-1">
+              <span>Yatay Açı (<code class="font-mono text-coral">rotate</code>)</span>
+              <span id="rotate-val-label" class="font-mono bg-navy text-cream px-1.5 rounded">45deg</span>
+            </div>
+            <input id="rotate-slider" type="range" min="0" max="45" value="45" class="w-full" />
+          </div>
+        </div>
+
+        <!-- Adım 7 (Bonus) Eksen Ortalama Aşama Butonları -->
+        <div id="axis-sim-controls" class="hidden flex-wrap items-center justify-center gap-2">
+          <button type="button" data-axis-step="0" class="axis-sim-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white text-navy border border-navy/20 hover:bg-navy/10 transition cursor-pointer">
+            1. Varsayılan (0, 0)
+          </button>
+          <button type="button" data-axis-step="1" class="axis-sim-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white text-navy border border-navy/20 hover:bg-navy/10 transition cursor-pointer">
+            2. top: 50%; left: 50%
+          </button>
+          <button type="button" data-axis-step="2" class="axis-sim-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-coral text-white shadow-sm transition cursor-pointer">
+            3. translate(-50%, -50%)
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- SAĞ PANEL (6 Kolon): Adım Mantığı Açıklaması ve Kod Bloğu -->
+    <section class="lg:col-span-6 h-full min-h-0 bg-navy text-cream rounded-2xl sm:rounded-3xl p-4 sm:p-6 flex flex-col justify-between shadow-lg overflow-hidden">
+      
+      <!-- Üst Kısım: Başlık ve Açıklama -->
+      <div class="shrink-0">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span id="right-kicker" class="text-[11px] font-bold uppercase tracking-wider text-coral">
+            ADIM 1 — SAHNE KURULUMU
+          </span>
+          <button id="copy-code-btn" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-coral text-white font-bold text-xs hover:opacity-90 transition shadow-sm cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            <span id="copy-btn-text">Tüm Kodu Kopyala</span>
+          </button>
+        </div>
+
+        <h2 id="step-title" class="text-lg sm:text-2xl font-extrabold text-white leading-snug mb-2">
+          Tuvali Hazırlama ve Tam Merkezleme
+        </h2>
+
+        <p id="step-desc" class="text-cream/85 text-xs sm:text-sm leading-relaxed">
+          İlk olarak tarayıcı boşluklarını sıfırlıyor ve <code class="font-mono text-coral bg-white/10 px-1 rounded">body</code> elementini <code class="font-mono text-coral bg-white/10 px-1 rounded">100dvh</code> yüksekliğinde bir Flexbox kapsayıcısına dönüştürüyoruz. Böylece içine koyacağımız tek <code class="font-mono text-coral bg-white/10 px-1 rounded">&lt;div&gt;</code> ekranın tam yatay ve dikey merkezine oturur.
+        </p>
+      </div>
+
+      <!-- Orta Kısım: Esnek Kod Bloğu (Kalan yüksekliğe tam uyum sağlar) -->
+      <div class="flex-1 min-h-0 my-3 bg-navyDark rounded-2xl border border-white/10 flex flex-col overflow-hidden">
+        <div class="px-4 py-2 border-b border-white/10 flex items-center justify-between text-[11px] font-mono text-cream/55 shrink-0">
+          <span id="code-filename">index.html — Adım 1</span>
+          <span class="px-2 py-0.5 rounded bg-white/5 text-coral font-semibold">CSS3</span>
+        </div>
+        <div class="p-4 overflow-auto code-scroll flex-1">
+          <pre id="step-code" class="font-mono text-xs sm:text-[13px] leading-relaxed text-cream"></pre>
+        </div>
+      </div>
+
+      <!-- Alt Kısım: Teknik İpucu Kutusu -->
+      <div class="shrink-0 p-3 sm:p-3.5 rounded-xl bg-white/10 border border-white/10 text-xs text-cream/90 flex items-start gap-2.5">
+        <span class="text-base leading-none mt-0.5">💡</span>
+        <p id="step-tip" class="leading-relaxed">
+          <strong>Neden <code class="font-mono text-coral">100dvh</code>?</strong> Dinamik görünüm yüksekliği (<code class="font-mono">dvh</code>), mobil ve masaüstü tarayıcılarda taşma veya kaydırma çubuğu oluşmadan ekranın tam merkezini bulmamızı sağlar.
+        </p>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- ALT BAR: İleri / Geri Sayfa Kontrolleri ve İlerleme Çubuğu (Tam Genişlik) -->
+  <footer class="w-full shrink-0 border-t border-navy/15 bg-cream/95 px-4 sm:px-6 py-2.5 flex items-center justify-between gap-4 z-30">
+    
+    <!-- Önceki Sayfa Butonu -->
+    <button id="prev-btn" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border-2 border-navy/20 text-navy font-bold text-xs sm:text-sm hover:bg-navy hover:text-cream disabled:opacity-35 disabled:pointer-events-none transition cursor-pointer">
+      <span>←</span>
+      <span>Önceki Adım</span>
+    </button>
+
+    <!-- Orta İlerleme Noktaları & Klavye İpucu -->
+    <div class="flex flex-col items-center gap-1">
+      <div class="flex items-center gap-1.5 sm:gap-2" id="footer-dots">
+        <button type="button" data-step="1" class="footer-dot h-2.5 rounded-full transition-all cursor-pointer" aria-label="Sayfa 1"></button>
+        <button type="button" data-step="2" class="footer-dot h-2.5 rounded-full transition-all cursor-pointer" aria-label="Sayfa 2"></button>
+        <button type="button" data-step="3" class="footer-dot h-2.5 rounded-full transition-all cursor-pointer" aria-label="Sayfa 3"></button>
+        <button type="button" data-step="4" class="footer-dot h-2.5 rounded-full transition-all cursor-pointer" aria-label="Sayfa 4"></button>
+        <button type="button" data-step="5" class="footer-dot h-2.5 rounded-full transition-all cursor-pointer" aria-label="Sayfa 5"></button>
+        <button type="button" data-step="6" class="footer-dot h-2.5 rounded-full transition-all cursor-pointer" aria-label="Sayfa 6"></button>
+        <button type="button" data-step="7" class="footer-dot h-2.5 rounded-full transition-all cursor-pointer" aria-label="Sayfa 7"></button>
+      </div>
+      <span class="text-[11px] font-semibold text-navy/60 hidden sm:inline">
+        Sayfa <strong id="footer-step-num" class="text-navy">1</strong> / 7 • Klavye <kbd class="font-mono bg-navy/10 px-1 rounded">←</kbd> <kbd class="font-mono bg-navy/10 px-1 rounded">→</kbd> tuşlarıyla gezinebilirsin
+      </span>
+    </div>
+
+    <!-- Sonraki Sayfa Butonu -->
+    <button id="next-btn" type="button" class="inline-flex items-center gap-2 px-4 sm:px-5 py-2 rounded-xl bg-coral text-white font-bold text-xs sm:text-sm hover:opacity-90 disabled:opacity-35 disabled:pointer-events-none transition shadow-sm cursor-pointer">
+      <span id="next-btn-label">Sonraki Adım</span>
+      <span>→</span>
+    </button>
+
+  </footer>
+
+  <!-- İnteraktif Sayfa & Sahne Yönetimi -->
+  <script>
+    const pagesData = {
+      1: {
+        kicker: "ADIM 1 — SAHNE VE MERKEZLEME",
+        subtitle: "Flexbox Merkezleme Sahnesi",
+        title: "Tuvali Hazırlama ve Ekranı Tam Ortalama",
+        desc: "Tarayıcının varsayılan kenar boşluklarını sıfırlıyor ve <code class='font-mono text-coral bg-white/10 px-1 rounded'>body</code> elementini <code class='font-mono text-coral bg-white/10 px-1 rounded'>100dvh</code> yüksekliğinde bir Flexbox sahnesine dönüştürüp krem (<code class='font-mono'>#FAF3E3</code>) rengine boyuyoruz. Ekleyeceğimiz tek <code class='font-mono text-coral bg-white/10 px-1 rounded'>&lt;div&gt;</code> tam kesişim noktasına oturmaya hazır.",
+        filename: "style.css — 1. Tuval Kurulumu",
+        tip: "<strong>Temiz Başlangıç:</strong> Evrensel sıfırlama seçicisi olan <code class='font-mono text-coral'>* { margin: 0; padding: 0; box-sizing: border-box; }</code> tüm elementlerin ölçülerini öngörülebilir hale getirir.",
+        code: `* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  height: 100dvh;
+  background: #FAF3E3;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}`,
+        showPupil: false,
+        showBefore: false,
+        showAfter: false,
+        showAxis: true,
+        showSquareGuide: false,
+        showLabControls: false,
+        forceExplode: false,
+        showCopyBtn: false
+      },
+      2: {
+        kicker: "ADIM 2 — ANA DIV (EN İÇ KATMAN)",
+        subtitle: "40×40px Turuncu Göz Bebeği",
+        title: "Ana div ile Turuncu Göz Bebeğini Çizme",
+        desc: "Çözümün merkezine en içteki parçayı yerleştiriyoruz: <code class='font-mono text-coral bg-white/10 px-1 rounded'>div</code> elementine <code class='font-mono'>40px × 40px</code> ölçü, mercan turuncusu (<code class='font-mono'>#E76F51</code>) arka plan ve <code class='font-mono'>border-radius: 50%</code> vererek tam bir daire oluşturuyoruz.",
+        filename: "style.css — 2. Ana div (Göz Bebeği)",
+        tip: "<strong>Kritik Özellik (<code class='font-mono text-coral'>position: relative</code>):</strong> İçine ekleyeceğimiz <code class='font-mono'>::before</code> ve <code class='font-mono'>::after</code> katmanlarının ekranı değil, doğrudan bu 40px'lik dairenin merkezini (<code class='font-mono'>top: 50%; left: 50%</code>) referans almasını sağlar.",
+        code: `div {
+  width: 40px;
+  height: 40px;
+  background: #E76F51;
+  border-radius: 50%;
+  position: relative;
+}`,
+        showPupil: true,
+        showBefore: false,
+        showAfter: false,
+        showAxis: true,
+        showSquareGuide: false,
+        showLabControls: false,
+        forceExplode: false,
+        showCopyBtn: false
+      },
+      3: {
+        kicker: "ADIM 3 — TEK PARÇA DIŞ ÇERÇEVE (::before)",
+        subtitle: "Kareden Yatay Göze Dönüşüm",
+        title: "Lacivert Dış Çerçeveyi Tek Parçadan Oluşturma",
+        desc: "<code class='font-mono text-coral bg-white/10 px-1 rounded'>div::before</code> ile <code class='font-mono'>150px × 150px</code> lacivert (<code class='font-mono'>#1E3A5F</code>) bir kare çiziyoruz. Karşılıklı iki köşeyi <code class='font-mono text-coral bg-white/10 px-1 rounded'>100% 0 100% 0</code> ile büküp <code class='font-mono text-coral bg-white/10 px-1 rounded'>rotate(45deg)</code> çevirdiğimizde yatay göz formu oluşur. Sol alttaki kaydırıcılarla bu dönüşümü test et!",
+        filename: "style.css — 3. Lacivert Dış Kısım (::before)",
+        tip: "<strong>Neden <code class='font-mono text-coral'>z-index: -2</code>?</strong> Sözde elementler varsayılan olarak ana <code class='font-mono'>div</code>'in üstüne biner. <code class='font-mono'>-2</code> vererek lacivert gözü en arka katmana gönderiyoruz.",
+        code: `div::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 150px;
+  height: 150px;
+  background-color: #1E3A5F;
+  transform: translate(-50%, -50%) rotate(45deg);
+  border-radius: 100% 0 100% 0;
+  z-index: -2;
+}`,
+        showPupil: true,
+        showBefore: true,
+        showAfter: false,
+        showAxis: false,
+        showSquareGuide: true,
+        showLabControls: true,
+        forceExplode: false,
+        showCopyBtn: false
+      },
+      4: {
+        kicker: "ADIM 4 — ORTASI BOŞ DAİRE İLLÜZYONU (::after)",
+        subtitle: "Arka Plan Rengiyle Kesme Tekniği",
+        title: "Lacivert Şeklin Ortasını Oyma (div::after)",
+        desc: "Lacivert şeklin ortasını gerçekten delmek yerine, <code class='font-mono text-coral bg-white/10 px-1 rounded'>div::after</code> ile tam merkeze <strong>tuvalle birebir aynı renkte</strong> (<code class='font-mono'>#FAF3E3</code>) <code class='font-mono'>80px × 80px</code> bir daire koyuyoruz. <code class='font-mono text-coral bg-white/10 px-1 rounded'>z-index: -1</code> onu turuncunun arkasına, lacivertin önüne yerleştirir.",
+        filename: "style.css — 4. Krem İris Halkası (::after)",
+        tip: "<strong>Sandviç Mantığı:</strong> Önde turuncu (<code class='font-mono'>0</code>), ortada arka plan renginde krem daire (<code class='font-mono'>-1</code>), en arkada lacivert çerçeve (<code class='font-mono'>-2</code>) durduğu için ortası oyuk halka görünümü kusursuz oluşur.",
+        code: `div::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 80px;
+  height: 80px;
+  background-color: #FAF3E3;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  z-index: -1;
+}`,
+        showPupil: true,
+        showBefore: true,
+        showAfter: true,
+        showAxis: false,
+        showSquareGuide: false,
+        showLabControls: false,
+        forceExplode: false,
+        showCopyBtn: false
+      },
+      5: {
+        kicker: "ADIM 5 — 3D Z-INDEX KATMAN ANALİZİ",
+        subtitle: "Katmanların Z-Ekseninde Dizilimi",
+        title: "Üç Katman Tek Bir div İçinde Nasıl Duruyor?",
+        desc: "Sol taraftaki sahnede katmanların Z-ekseninde nasıl istiflendiğini 3 boyutlu olarak görebilirsin. Normal bakışta üst üste binen bu üç geometrik şekil, negatif <code class='font-mono text-coral bg-white/10 px-1 rounded'>z-index</code> hiyerarşisi sayesinde birbirini kesmeden tek bir görsel oluşturur.",
+        filename: "architecture.css — Katman Hiyerarşisi",
+        tip: "<strong>Tek Element Gücü:</strong> HTML tarafında yalnızca 11 karakterlik <code class='font-mono text-coral'>&lt;div&gt;&lt;/div&gt;</code> yazarak 3 bağımsız geometrik katmanı tek merkezde senkronize ettik.",
+        code: `/* Önden Arkaya Katman Sıralaması */
+
+div {
+  z-index: 0;  /* 1. Katman: 40×40 Turuncu Göz Bebeği */
+}
+
+div::after {
+  z-index: -1; /* 2. Katman: 80×80 Krem Boşluk Dairesi */
+}
+
+div::before {
+  z-index: -2; /* 3. Katman: 150×150 Lacivert Göz Çerçevesi */
+}`,
+        showPupil: true,
+        showBefore: true,
+        showAfter: true,
+        showAxis: false,
+        showSquareGuide: false,
+        showLabControls: false,
+        forceExplode: true,
+        showCopyBtn: false
+      },
+      6: {
+        kicker: "ADIM 6 — TAM VE ÇALIŞIR KOD",
+        subtitle: "Tek Dosya Çözümü",
+        title: "Kopyala ve Doğrudan Kullan",
+        desc: "Tüm adımların birleştirilmiş, tek bir <code class='font-mono text-coral bg-white/10 px-1 rounded'>&lt;div&gt;</code> etiketiyle çalışan eksiksiz HTML ve CSS kodu aşağıdadır. Sağ üstteki butonla tek tıkla panoya kopyalayabilirsin.",
+        filename: "index.html — Tam Çözüm",
+        tip: "<strong>Hazır Kullanım:</strong> Bu kodu doğrudan boş bir <code class='font-mono text-coral'>.html</code> dosyasına veya CSSBattle editörüne yapıştırdığında görsel birebir aynı ölçülerle ekrana gelir.",
+        code: `<div></div>
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+  body {
+    height: 100dvh;
+    background: #FAF3E3;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  div {
+    width: 40px;
+    height: 40px;
+    background: #E76F51;
+    border-radius: 50%;
+    position: relative;
+  }
+  div::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 150px;
+    height: 150px;
+    background-color: #1E3A5F;
+    transform: translate(-50%, -50%) rotate(45deg);
+    border-radius: 100% 0 100% 0;
+    z-index: -2;
+  }
+  div::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 80px;
+    height: 80px;
+    background-color: #FAF3E3;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    z-index: -1;
+  }
+</style>`,
+        showPupil: true,
+        showBefore: true,
+        showAfter: true,
+        showAxis: false,
+        showSquareGuide: false,
+        showLabControls: false,
+        forceExplode: false,
+        showCopyBtn: true
+      },
+      7: {
+        kicker: "BONUS DERS — EKSEN ORTALAMA MANTIĞI",
+        subtitle: "X & Y Eksen Merkezleme Simülasyonu",
+        title: "top: 50%; left: 50%; translate(-50%, -50%)",
+        desc: "<code class='font-mono text-coral bg-white/10 px-1 rounded'>position: absolute</code> verdiğimiz bir şekle yalnızca <code class='font-mono text-coral bg-white/10 px-1 rounded'>top: 50%; left: 50%</code> dediğimizde, şeklin merkezi değil <strong>sol-üst köşesi</strong> (sarı nokta) ebeveynin merkezine gider ve şekil sağ-alta taşar. <code class='font-mono text-coral bg-white/10 px-1 rounded'>translate(-50%, -50%)</code> şekli kendi genişlik ve yüksekliğinin yarısı kadar geri çekerek iki merkezi tam çakıştırır.",
+        filename: "centering-math.css — Eksen Hizalama",
+        tip: "<strong>Sarı Noktayı Takip Et:</strong> Sol alttaki 3 butona sırayla tıklayarak kutunun sol-üst referans noktasının (sarı nokta) ve merkez eksenlerinin nasıl hizalandığını canlı test edebilirsin.",
+        code: `div::before {
+  position: absolute;
+
+  /* 1. Sol-üst köşeyi ebeveynin tam merkezine taşı */
+  top: 50%;
+  left: 50%;
+
+  /* 2. Kendi boyutunun %50'si kadar sola ve yukarı çek */
+  transform: translate(-50%, -50%) rotate(45deg);
+}`,
+        showPupil: false,
+        showBefore: false,
+        showAfter: false,
+        showAxis: false,
+        showSquareGuide: false,
+        showLabControls: false,
+        showAxisLab: true,
+        forceExplode: false,
+        showCopyBtn: false
+      }
+    };
+
+    let currentPage = 1;
+    const totalPages = 7;
+    let isExploded = false;
+
+    // DOM Referansları
+    const stepTabs = document.querySelectorAll('.step-tab');
+    const footerDots = document.querySelectorAll('.footer-dot');
+    const prevBtn = document.getElementById('prev-btn');
+    const nextBtn = document.getElementById('next-btn');
+    const nextBtnLabel = document.getElementById('next-btn-label');
+    const footerStepNum = document.getElementById('footer-step-num');
+    const mobileStepBadge = document.getElementById('mobile-step-badge');
+
+    const stageStepPill = document.getElementById('stage-step-pill');
+    const stageSubtitle = document.getElementById('stage-subtitle');
+    const rightKicker = document.getElementById('right-kicker');
+    const stepTitle = document.getElementById('step-title');
+    const stepDesc = document.getElementById('step-desc');
+    const codeFilename = document.getElementById('code-filename');
+    const stepCode = document.getElementById('step-code');
+    const stepTip = document.getElementById('step-tip');
+    const copyCodeBtn = document.getElementById('copy-code-btn');
+    const copyBtnText = document.getElementById('copy-btn-text');
+
+    const visualPupil = document.getElementById('visual-pupil');
+    const visualBefore = document.getElementById('visual-sclera');
+    const visualAfter = document.getElementById('visual-iris');
+    const axisGuides = document.getElementById('axis-guides');
+    const squareGuide = document.getElementById('square-guide');
+
+    const defaultLayerStatus = document.getElementById('default-layer-status');
+    const labControls = document.getElementById('lab-controls');
+    const axisLabStage = document.getElementById('axis-lab-stage');
+    const axisSimControls = document.getElementById('axis-sim-controls');
+    const axisChildBox = document.getElementById('axis-child-box');
+    const axisBoxLabel = document.getElementById('axis-box-label');
+    const axisSimBtns = document.querySelectorAll('.axis-sim-btn');
+    const pillDiv = document.getElementById('pill-div');
+    const pillBefore = document.getElementById('pill-before');
+    const pillAfter = document.getElementById('pill-after');
+
+    const toggle3dBtn = document.getElementById('toggle-3d-btn');
+    const toggle3dText = document.getElementById('toggle-3d-text');
+    const eyeAssembly = document.getElementById('eye-assembly');
+    const explodedLegend = document.getElementById('exploded-legend');
+
+    const radiusSlider = document.getElementById('radius-slider');
+    const rotateSlider = document.getElementById('rotate-slider');
+    const radiusValLabel = document.getElementById('radius-val-label');
+    const rotateValLabel = document.getElementById('rotate-val-label');
+
+    // 3D Durumunu Ayarla
+    function setExplodedState(state) {
+      isExploded = state;
+      eyeAssembly.classList.toggle('exploded', isExploded);
+      explodedLegend.classList.toggle('hidden', !isExploded);
+      toggle3dText.textContent = isExploded ? '2D Görünüme Dön' : '3D Katmanları Ayır';
+    }
+
+    // Geometri Laboratuvarı Güncelleme
+    function updateLabGeometry() {
+      const r = radiusSlider.value;
+      const deg = rotateSlider.value;
+      const radiusCss = `${r}% 0 ${r}% 0`;
+      radiusValLabel.textContent = radiusCss;
+      rotateValLabel.textContent = `${deg}deg`;
+      visualBefore.style.borderRadius = radiusCss;
+      visualBefore.style.transform = `translate(-50%, -50%) rotate(${deg}deg) translateZ(0px)`;
+    }
+
+    // Bonus Sayfa: Eksen Ortalama Simülasyonu
+    function setAxisSimStage(stageIdx) {
+      axisSimBtns.forEach(btn => {
+        const isSelected = Number(btn.dataset.axisStep) === stageIdx;
+        btn.className = isSelected
+          ? 'axis-sim-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-coral text-white shadow-sm transition cursor-pointer'
+          : 'axis-sim-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white text-navy border border-navy/20 hover:bg-navy/10 transition cursor-pointer';
+      });
+
+      if (stageIdx === 0) {
+        axisChildBox.style.top = '0%';
+        axisChildBox.style.left = '0%';
+        axisChildBox.style.transform = 'translate(0%, 0%)';
+        axisBoxLabel.textContent = 'Başlangıç: (0, 0)';
+      } else if (stageIdx === 1) {
+        axisChildBox.style.top = '50%';
+        axisChildBox.style.left = '50%';
+        axisChildBox.style.transform = 'translate(0%, 0%)';
+        axisBoxLabel.textContent = 'Sarı köşe merkezde (Sağ-alta taşar!)';
+      } else {
+        axisChildBox.style.top = '50%';
+        axisChildBox.style.left = '50%';
+        axisChildBox.style.transform = 'translate(-50%, -50%)';
+        axisBoxLabel.textContent = 'Tam Eksen Merkezli ✓';
+      }
+    }
+
+    axisSimBtns.forEach(btn => {
+      btn.addEventListener('click', () => setAxisSimStage(Number(btn.dataset.axisStep)));
+    });
+
+    radiusSlider.addEventListener('input', updateLabGeometry);
+    rotateSlider.addEventListener('input', updateLabGeometry);
+
+    // Sayfa / Adım Geçiş Fonksiyonu
+    function goToPage(pageNum) {
+      if (pageNum < 1 || pageNum > totalPages) return;
+      currentPage = pageNum;
+      const data = pagesData[pageNum];
+
+      // Metin ve Kod Güncellemeleri
+      stageStepPill.textContent = `Sayfa ${pageNum} / ${totalPages}`;
+      stageSubtitle.textContent = data.subtitle;
+      rightKicker.textContent = data.kicker;
+      stepTitle.textContent = data.title;
+      stepDesc.innerHTML = data.desc;
+      codeFilename.textContent = data.filename;
+      stepCode.textContent = data.code;
+      stepTip.innerHTML = data.tip;
+      footerStepNum.textContent = pageNum;
+      mobileStepBadge.textContent = `${pageNum} / ${totalPages}`;
+
+      // Kopyala Butonu Görünürlüğü (Son sayfada aktif)
+      copyCodeBtn.classList.toggle('hidden', !data.showCopyBtn);
+
+      // Sahne Katman Görünürlükleri
+      const isAxisLab = Boolean(data.showAxisLab);
+      eyeAssembly.classList.toggle('hidden', isAxisLab);
+      axisLabStage.classList.toggle('hidden', !isAxisLab);
+      axisLabStage.classList.toggle('flex', isAxisLab);
+      toggle3dBtn.classList.toggle('hidden', isAxisLab);
+
+      visualPupil.classList.toggle('layer-hidden', !data.showPupil);
+      visualBefore.classList.toggle('layer-hidden', !data.showBefore);
+      visualAfter.classList.toggle('layer-hidden', !data.showAfter);
+      axisGuides.style.opacity = isAxisLab ? '0' : (data.showAxis ? '1' : '0.18');
+      squareGuide.classList.toggle('hidden', !data.showSquareGuide);
+
+      // Alt Kontrol Çubuğu Modları (Geometri Laboratuvarı / Eksen Simülasyonu / Katman Rozetleri)
+      if (data.showLabControls) {
+        defaultLayerStatus.classList.add('hidden');
+        axisSimControls.classList.add('hidden');
+        axisSimControls.classList.remove('flex');
+        labControls.classList.remove('hidden');
+        labControls.classList.add('grid');
+        updateLabGeometry();
+      } else if (isAxisLab) {
+        defaultLayerStatus.classList.add('hidden');
+        labControls.classList.add('hidden');
+        labControls.classList.remove('grid');
+        axisSimControls.classList.remove('hidden');
+        axisSimControls.classList.add('flex');
+        setAxisSimStage(2);
+      } else {
+        labControls.classList.add('hidden');
+        labControls.classList.remove('grid');
+        axisSimControls.classList.add('hidden');
+        axisSimControls.classList.remove('flex');
+        defaultLayerStatus.classList.remove('hidden');
+        // Katman rozetlerini güncelle
+        visualBefore.style.borderRadius = '100% 0 100% 0';
+        visualBefore.style.transform = 'translate(-50%, -50%) rotate(45deg) translateZ(0px)';
+      }
+
+      // Aktif Katman Rozet Renkleri
+      pillDiv.className = data.showPupil
+        ? 'px-2 py-0.5 rounded-md bg-coral text-white font-bold transition'
+        : 'px-2 py-0.5 rounded-md bg-navy/10 text-navy/45 transition';
+      pillBefore.className = data.showBefore
+        ? 'px-2 py-0.5 rounded-md bg-navy text-cream font-bold transition'
+        : 'px-2 py-0.5 rounded-md bg-navy/10 text-navy/45 transition';
+      pillAfter.className = data.showAfter
+        ? 'px-2 py-0.5 rounded-md bg-creamDark text-navy border border-navy/30 font-bold transition'
+        : 'px-2 py-0.5 rounded-md bg-navy/10 text-navy/45 transition';
+
+      // Adım 5'te otomatik 3D görünümü aç, diğerlerinde kapat
+      setExplodedState(data.forceExplode);
+
+      // Üst Sekme Vurguları
+      stepTabs.forEach(tab => {
+        const tStep = Number(tab.dataset.step);
+        const isBonusTab = tStep === 7;
+        if (tStep === pageNum) {
+          tab.className = isBonusTab
+            ? 'step-tab shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-coral text-white shadow-sm transition cursor-pointer'
+            : 'step-tab shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-navy text-cream shadow-sm transition cursor-pointer';
+          tab.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        } else {
+          tab.className = isBonusTab
+            ? 'step-tab shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-coral/15 text-coral hover:bg-coral/25 transition cursor-pointer'
+            : 'step-tab shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-navy/5 text-navy/75 hover:bg-navy/15 transition cursor-pointer';
+        }
+      });
+
+      // Alt İlerleme Noktaları
+      footerDots.forEach(dot => {
+        const dStep = Number(dot.dataset.step);
+        if (dStep === pageNum) {
+          dot.className = 'footer-dot h-2.5 w-8 rounded-full bg-coral transition-all cursor-pointer';
+        } else if (dStep < pageNum) {
+          dot.className = 'footer-dot h-2.5 w-2.5 rounded-full bg-navy transition-all cursor-pointer';
+        } else {
+          dot.className = 'footer-dot h-2.5 w-2.5 rounded-full bg-navy/20 hover:bg-navy/40 transition-all cursor-pointer';
+        }
+      });
+
+      // İleri / Geri Buton Durumları
+      prevBtn.disabled = pageNum === 1;
+      nextBtn.disabled = pageNum === totalPages;
+      if (pageNum === 5) {
+        nextBtnLabel.textContent = 'Tam Kodu Gör';
+      } else if (pageNum === 6) {
+        nextBtnLabel.textContent = 'Bonus: Eksen Ortalama';
+      } else {
+        nextBtnLabel.textContent = 'Sonraki Adım';
+      }
+    }
+
+    // Event Dinleyicileri
+    prevBtn.addEventListener('click', () => goToPage(currentPage - 1));
+    nextBtn.addEventListener('click', () => goToPage(currentPage + 1));
+
+    stepTabs.forEach(tab => {
+      tab.addEventListener('click', () => goToPage(Number(tab.dataset.step)));
+    });
+
+    footerDots.forEach(dot => {
+      dot.addEventListener('click', () => goToPage(Number(dot.dataset.step)));
+    });
+
+    // 3D Toggle Butonu
+    toggle3dBtn.addEventListener('click', () => {
+      const nextExplode = !isExploded;
+      // Eğer henüz katmanlar çizilmemiş bir sayfadaysa (1 veya 2), tüm katmanların görünmesi için Adım 5'e geç
+      if (nextExplode && currentPage < 4) {
+        goToPage(5);
+      } else {
+        setExplodedState(nextExplode);
+      }
+    });
+
+    // Klavye Sağ/Sol Ok Tuşları ile Sayfa Geçişi
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT') return;
+      if (e.key === 'ArrowRight') goToPage(currentPage + 1);
+      if (e.key === 'ArrowLeft') goToPage(currentPage - 1);
+    });
+
+    // Tek Tıkla Kopyala (iFrame uyumlu execCommand)
+    copyCodeBtn.addEventListener('click', () => {
+      const textToCopy = pagesData[6].code;
+      const tempArea = document.createElement('textarea');
+      tempArea.value = textToCopy;
+      tempArea.style.position = 'fixed';
+      tempArea.style.opacity = '0';
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      try {
+        document.execCommand('copy');
+        copyBtnText.textContent = 'Kopyalandı!';
+        copyCodeBtn.classList.replace('bg-coral', 'bg-emerald-600');
+        setTimeout(() => {
+          copyBtnText.textContent = 'Tüm Kodu Kopyala';
+          copyCodeBtn.classList.replace('bg-emerald-600', 'bg-coral');
+        }, 2000);
+      } catch (err) {
+        copyBtnText.textContent = 'Kopyalanamadı';
+      }
+      document.body.removeChild(tempArea);
+    });
+
+    // İlk Sayfayı Başlat
+    goToPage(1);
+  </script>
+</body>
+</html>
