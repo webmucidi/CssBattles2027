@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tek Div 3×3 Daire Matrisi — Adım Adım CSS Rehberi</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg-cream: #FAF3E3;
+      --coral: #dd6b4d;
+      --slate: #3D405B;
+      --surface: #FFFFFF;
+      --ink: #1E293B;
+      --muted: #64748B;
+      --border: #E5DCCB;
+      --code-bg: #141A23;
+    }
+
+    body {
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+      background: var(--bg-cream);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Üst Sekme Çubuğu */
+    .topbar {
+      height: 60px;
+      width: 100%;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      font-weight: 800;
+      font-size: 14.5px;
+      color: var(--slate);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .brand-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--coral);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+
+    .tab-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+    .tab-btn:hover { background: #F4EFE4; color: var(--ink); }
+    .tab-btn.active { background: var(--slate); color: #fff; }
+    .tab-btn.bonus-tab.active { background: var(--coral); color: #fff; }
+
+    /* Ana Sahne */
+    .stage {
+      flex: 1;
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      overflow: hidden;
+    }
+
+    .panel-left {
+      padding: 32px 44px;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 16px;
+      overflow-y: auto;
+      border-right: 1px solid var(--border);
+    }
+
+    .step-badge {
+      display: inline-flex;
+      width: fit-content;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      background: rgba(61, 64, 91, 0.1);
+      color: var(--slate);
+    }
+    .step-badge.bonus {
+      background: rgba(221, 107, 77, 0.15);
+      color: #B84A2E;
+    }
+
+    h1 {
+      font-size: 26px;
+      line-height: 1.2;
+      color: var(--slate);
+    }
+
+    .desc {
+      font-size: 15px;
+      line-height: 1.65;
+      color: #334155;
+    }
+
+    .highlight-box {
+      background: #F8FAFC;
+      border-left: 4px solid var(--coral);
+      padding: 13px 16px;
+      border-radius: 0 10px 10px 0;
+      font-size: 13.5px;
+      line-height: 1.55;
+    }
+
+    .code-card {
+      background: var(--code-bg);
+      color: #E2E8F0;
+      padding: 16px 18px;
+      border-radius: 12px;
+      font-family: "Fira Code", Consolas, Monaco, monospace;
+      font-size: 13px;
+      line-height: 1.55;
+      position: relative;
+      overflow-x: auto;
+    }
+    .code-card .kw { color: #7DD3FC; }
+    .code-card .val { color: #FDBA74; }
+    .code-card .cmt { color: #64748B; font-style: italic; }
+
+    .copy-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: rgba(255,255,255,0.22); }
+
+    /* Sağ Canlı Sahne */
+    .panel-right {
+      background: var(--bg-cream);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      padding: 24px;
+      background-image: radial-gradient(#D9CEB8 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    .canvas-label {
+      position: absolute;
+      top: 18px;
+      left: 20px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--slate);
+      background: rgba(255,255,255,0.8);
+      padding: 5px 10px;
+      border-radius: 6px;
+    }
+
+    /* Hedef 3x3 Daire Önizlemesi */
+    .dots-preview {
+      width: 40px;
+      height: 40px;
+      background: var(--coral);
+      border-radius: 50%;
+      transition: all 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .dots-preview.mode-canvas {
+      background: transparent;
+      border: 2px dashed rgba(61, 64, 91, 0.4);
+    }
+
+    .dots-preview.mode-diag {
+      box-shadow:
+        70px 70px var(--slate),
+        -70px -70px var(--slate),
+        70px -70px var(--slate),
+        -70px 70px var(--slate);
+    }
+
+    .dots-preview.mode-all {
+      box-shadow:
+        70px 70px var(--slate),
+        -70px -70px var(--slate),
+        70px -70px var(--slate),
+        -70px 70px var(--slate),
+        0 70px var(--slate),
+        70px 0 var(--slate),
+        0 -70px var(--slate),
+        -70px 0 var(--slate);
+    }
+
+    /* Bonus: İnteraktif Koordinat Grid */
+    .coord-lab {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+    .coord-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 72px);
+      grid-template-rows: repeat(3, 72px);
+      gap: 10px;
+      position: relative;
+    }
+    .coord-cell {
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #fff;
+      background: var(--slate);
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      text-align: center;
+      line-height: 1.2;
+    }
+    .coord-cell.center {
+      background: var(--coral);
+    }
+    .coord-cell:hover {
+      transform: scale(1.1);
+      box-shadow: 0 8px 18px rgba(0,0,0,0.16);
+    }
+    .coord-readout {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-family: monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--slate);
+      min-width: 260px;
+      text-align: center;
+    }
+
+    /* Alt Gezinme Çubuğu */
+    .footer-nav {
+      height: 60px;
+      width: 100%;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 28px;
+      flex-shrink: 0;
+    }
+
+    .nav-btn {
+      padding: 9px 18px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .nav-btn.primary { background: var(--slate); color: #fff; border-color: var(--slate); }
+    .nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .dots { display: flex; gap: 8px; align-items: center; }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #CBD5E1;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .dot.active { width: 24px; border-radius: 999px; background: var(--slate); }
+    .dot.bonus-dot.active { background: var(--coral); }
+
+    @media (max-width: 860px) {
+      .stage { grid-template-columns: 1fr; grid-template-rows: 1.1fr 0.9fr; }
+      .panel-left { padding: 18px 20px; border-right: none; border-bottom: 1px solid var(--border); }
+      h1 { font-size: 21px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span>Tek Div 3×3 Daire</span>
+    </div>
+    <nav class="tabs" id="tabsContainer"></nav>
+  </header>
+
+  <main class="stage">
+    <section class="panel-left" id="leftContent"></section>
+
+    <section class="panel-right">
+      <div class="canvas-label" id="canvasLabel">Canlı Önizleme</div>
+
+      <div class="dots-preview" id="dotsPreview"></div>
+
+      <div class="coord-lab" id="coordLab">
+        <div class="coord-grid">
+          <div class="coord-cell" onclick="showCoord('-70px -70px #3D405B')">-70, -70</div>
+          <div class="coord-cell" onclick="showCoord('0 -70px #3D405B')">0, -70</div>
+          <div class="coord-cell" onclick="showCoord('70px -70px #3D405B')">+70, -70</div>
+          <div class="coord-cell" onclick="showCoord('-70px 0 #3D405B')">-70, 0</div>
+          <div class="coord-cell center" onclick="showCoord('Ana div (0, 0) — #dd6b4d')">0, 0<br>(div)</div>
+          <div class="coord-cell" onclick="showCoord('70px 0 #3D405B')">+70, 0</div>
+          <div class="coord-cell" onclick="showCoord('-70px 70px #3D405B')">-70, +70</div>
+          <div class="coord-cell" onclick="showCoord('0 70px #3D405B')">0, +70</div>
+          <div class="coord-cell" onclick="showCoord('70px 70px #3D405B')">+70, +70</div>
+        </div>
+        <div class="coord-readout" id="coordReadout">Herhangi bir daireye tıklayın</div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer-nav">
+    <button class="nav-btn" id="prevBtn" onclick="changeStep(-1)">← Önceki Adım</button>
+    <div class="dots" id="dotsContainer"></div>
+    <button class="nav-btn primary" id="nextBtn" onclick="changeStep(1)">Sonraki Adım →</button>
+  </footer>
+
+  <script>
+    const fullCodeText = `<div></div>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  height: 100dvh;
+  background: #FAF3E3;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+div {
+  width: 40px;
+  height: 40px;
+  background: #dd6b4d;
+  border-radius: 50%;
+  box-shadow: 70px 70px #3D405B,
+              -70px -70px #3D405B,
+              70px -70px #3D405B,
+              -70px 70px #3D405B,
+              0 70px #3D405B,
+              70px 0 #3D405B,
+              0 -70px #3D405B,
+              -70px 0 #3D405B;
+}
+</style>`;
+
+    const steps = [
+      {
+        tab: "1. Tuval",
+        badge: "Adım 1 / 6",
+        title: "Krem Tuval ve Merkezleme",
+        desc: "Arka planı krem (#FAF3E3) yapıp Flexbox ile ana div elementimizi 100dvh ekranın tam merkezine yerleştiriyoruz.",
+        tip: "Tüm kopya daireler box-shadow ile ana div merkez alınarak üretileceği için Flexbox hizalaması tüm matrisi otomatik olarak ortalar.",
+        code: `<span class="kw">body</span> {
+  <span class="kw">height</span>: <span class="val">100dvh</span>;
+  <span class="kw">background</span>: <span class="val">#FAF3E3</span>;
+  <span class="kw">display</span>: <span class="val">flex</span>;
+  <span class="kw">justify-content</span>: <span class="val">center</span>;
+  <span class="kw">align-items</span>: <span class="val">center</span>;
+}`,
+        mode: "canvas"
+      },
+      {
+        tab: "2. Merkez Daire",
+        badge: "Adım 2 / 6",
+        title: "Ana Div ile Turuncu Daire",
+        desc: "40×40px boyutunda bir kare oluşturup border-radius: 50% ile tam daireye dönüştürüyoruz. Rengini #dd6b4d yaparak matrisin merkez noktasını kuruyoruz.",
+        tip: "box-shadow kullanırken ::before veya ::after'a gerek kalmaz; tek bir HTML elemanı yeterlidir.",
+        code: `<span class="kw">div</span> {
+  <span class="kw">width</span>: <span class="val">40px</span>;
+  <span class="kw">height</span>: <span class="val">40px</span>;
+  <span class="kw">background</span>: <span class="val">#dd6b4d</span>;
+  <span class="kw">border-radius</span>: <span class="val">50%</span>;
+}`,
+        mode: "center"
+      },
+      {
+        tab: "3. Köşe Daireleri",
+        badge: "Adım 3 / 6",
+        title: "4 Çapraz Kopya (box-shadow)",
+        desc: "X ve Y değerlerini ±70px vererek merkezin dört çapraz köşesine lacivert (#3D405B) kopyalar ekliyoruz.",
+        tip: "Blur (bulanıklık) değeri verilmediğinde 0 kabul edilir ve şeklin keskin bir kopyası oluşur. 40px çap + 30px boşluk = 70px adım.",
+        code: `<span class="kw">box-shadow</span>:
+  <span class="val"> 70px  70px #3D405B</span>, <span class="cmt">/* Sağ-Alt */</span>
+  <span class="val">-70px -70px #3D405B</span>, <span class="cmt">/* Sol-Üst */</span>
+  <span class="val"> 70px -70px #3D405B</span>, <span class="cmt">/* Sağ-Üst */</span>
+  <span class="val">-70px  70px #3D405B</span>; <span class="cmt">/* Sol-Alt */</span>`,
+        mode: "diag"
+      },
+      {
+        tab: "4. Ekseni Tamamla",
+        badge: "Adım 4 / 6",
+        title: "4 Yatay & Dikey Kopya",
+        desc: "Artı (+) eksenindeki eksik 4 daireyi (üst, alt, sol, sağ) eklemek için eksenlerden birini 0, diğerini ±70px olarak virgülle ekliyoruz.",
+        tip: "CSS'te tek bir box-shadow özelliğine virgülle ayırarak sınırsız sayıda gölge/kopya tanımlanabilir.",
+        code: `<span class="kw">box-shadow</span>:
+  <span class="cmt">/* ...4 köşe dairesi... */</span>
+  <span class="val">  0    70px #3D405B</span>, <span class="cmt">/* Alt */</span>
+  <span class="val"> 70px   0   #3D405B</span>, <span class="cmt">/* Sağ */</span>
+  <span class="val">  0   -70px #3D405B</span>, <span class="cmt">/* Üst */</span>
+  <span class="val">-70px   0   #3D405B</span>; <span class="cmt">/* Sol */</span>`,
+        mode: "all"
+      },
+      {
+        tab: "5. Tam Kod",
+        badge: "Adım 5 / 6",
+        title: "Çalışan Tek Div Çözümü",
+        desc: "Pseudo-element kullanmadan sadece bir div ve box-shadow ile 9 daireyi çizen eksiksiz CSS kodu.",
+        tip: "Kopyala butonuna tıklayarak kodu doğrudan CSSBattle veya projenizde test edebilirsiniz.",
+        code: fullCodeText.replace(/</g, "&lt;").replace(/>/g, "&gt;"),
+        mode: "all",
+        copyable: true
+      },
+      {
+        tab: "★ Bonus: Koordinat Haritası",
+        badge: "Bonus Ders — X / Y Ofset Mantığı",
+        isBonus: true,
+        title: "box-shadow: X Y Renk Koordinat Haritası",
+        desc: "box-shadow içinde ilk sayı X eksenini (sağ +, sol -), ikinci sayı Y eksenini (aşağı +, yukarı -) belirler. Sağdaki 3×3 matriste her dairenin üzerine tıklayarak exact koordinatını inceleyebilirsiniz.",
+        tip: "Merkez daire 40px olduğu için iki daire arasında 30px boşluk bırakmak istiyorsak: 40px + 30px = 70px ofset kullanırız.",
+        code: `<span class="cmt">/* Sözdizimi: X-kaydırma  Y-kaydırma  Renk */</span>
+<span class="kw">box-shadow</span>: <span class="val">70px</span> <span class="val">-70px</span> <span class="val">#3D405B</span>;
+
+<span class="cmt">/* 40px çap + 30px boşluk = 70px merkezler arası mesafe */</span>`,
+        mode: "coord"
+      }
+    ];
+
+    let currentStep = 0;
+
+    function initUI() {
+      const tabsContainer = document.getElementById("tabsContainer");
+      const dotsContainer = document.getElementById("dotsContainer");
+
+      steps.forEach((step, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "tab-btn" + (step.isBonus ? " bonus-tab" : "");
+        btn.textContent = step.tab;
+        btn.onclick = () => goToStep(idx);
+        tabsContainer.appendChild(btn);
+
+        const dot = document.createElement("div");
+        dot.className = "dot" + (step.isBonus ? " bonus-dot" : "");
+        dot.onclick = () => goToStep(idx);
+        dotsContainer.appendChild(dot);
+      });
+
+      renderStep();
+    }
+
+    function goToStep(index) {
+      if (index < 0 || index >= steps.length) return;
+      currentStep = index;
+      renderStep();
+    }
+
+    function changeStep(delta) {
+      goToStep(currentStep + delta);
+    }
+
+    function copyCode() {
+      navigator.clipboard.writeText(fullCodeText);
+      const btn = document.getElementById("copyBtn");
+      btn.textContent = "Kopyalandı ✓";
+      setTimeout(() => (btn.textContent = "Kopyala"), 1800);
+    }
+
+    function showCoord(text) {
+      document.getElementById("coordReadout").textContent = text;
+    }
+
+    function renderStep() {
+      const s = steps[currentStep];
+
+      document.querySelectorAll(".tab-btn").forEach((b, i) => {
+        b.classList.toggle("active", i === currentStep);
+      });
+      document.querySelectorAll(".dot").forEach((d, i) => {
+        d.classList.toggle("active", i === currentStep);
+      });
+
+      document.getElementById("prevBtn").disabled = currentStep === 0;
+      document.getElementById("nextBtn").disabled = currentStep === steps.length - 1;
+
+      const left = document.getElementById("leftContent");
+      left.innerHTML = `
+        <span class="step-badge ${s.isBonus ? "bonus" : ""}">${s.badge}</span>
+        <h1>${s.title}</h1>
+        <p class="desc">${s.desc}</p>
+        <div class="highlight-box"><strong>İpucu:</strong> ${s.tip}</div>
+        <pre class="code-card">${s.copyable ? '<button class="copy-btn" id="copyBtn" onclick="copyCode()">Kopyala</button>' : ''}<code>${s.code}</code></pre>
+      `;
+
+      const preview = document.getElementById("dotsPreview");
+      const coordLab = document.getElementById("coordLab");
+      const label = document.getElementById("canvasLabel");
+
+      preview.style.display = "none";
+      coordLab.style.display = "none";
+      preview.className = "dots-preview";
+
+      if (s.mode === "canvas") {
+        preview.style.display = "block";
+        preview.classList.add("mode-canvas");
+        label.textContent = "Sahne: 100dvh Merkez Noktası";
+      } else if (s.mode === "center") {
+        preview.style.display = "block";
+        label.textContent = "Sahne: Ana div (40×40px Turuncu)";
+      } else if (s.mode === "diag") {
+        preview.style.display = "block";
+        preview.classList.add("mode-diag");
+        label.textContent = "Sahne: Merkez + 4 Çapraz Kopya";
+      } else if (s.mode === "all") {
+        preview.style.display = "block";
+        preview.classList.add("mode-all");
+        label.textContent = "Sahne: Tamamlanmış 3×3 Matris";
+      } else if (s.mode === "coord") {
+        coordLab.style.display = "flex";
+        label.textContent = "İnteraktif Koordinat Haritası";
+      }
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight") changeStep(1);
+      if (e.key === "ArrowLeft") changeStep(-1);
+    });
+
+    initUI();
+  </script>
+</body>
+</html>

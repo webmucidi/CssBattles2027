@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tek Div 3 Damla Çizimi — Adım Adım CSS Rehberi</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg-dark: #2F2F2F;
+      --drop-light: #D9D9D9;
+      --surface: #FFFFFF;
+      --ink: #1E293B;
+      --muted: #64748B;
+      --border: #E2E8F0;
+      --accent: #0F172A;
+      --highlight: #E76F51;
+      --code-bg: #141A23;
+    }
+
+    body {
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+      background: #F4F5F7;
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Üst Sekme Çubuğu */
+    .topbar {
+      height: 60px;
+      width: 100%;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      font-weight: 800;
+      font-size: 14.5px;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .brand-drop {
+      width: 12px;
+      height: 12px;
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      background: var(--bg-dark);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+
+    .tab-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+    .tab-btn:hover { background: #F1F5F9; color: var(--ink); }
+    .tab-btn.active { background: var(--accent); color: #fff; }
+    .tab-btn.bonus-tab.active { background: var(--highlight); color: #fff; }
+
+    /* Ana Sahne */
+    .stage {
+      flex: 1;
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      overflow: hidden;
+    }
+
+    .panel-left {
+      padding: 32px 44px;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 16px;
+      overflow-y: auto;
+      border-right: 1px solid var(--border);
+    }
+
+    .step-badge {
+      display: inline-flex;
+      width: fit-content;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      background: #E2E8F0;
+      color: var(--accent);
+    }
+    .step-badge.bonus {
+      background: rgba(231, 111, 81, 0.15);
+      color: #C84B2E;
+    }
+
+    h1 {
+      font-size: 26px;
+      line-height: 1.2;
+      color: var(--accent);
+    }
+
+    .desc {
+      font-size: 15px;
+      line-height: 1.65;
+      color: #334155;
+    }
+
+    .highlight-box {
+      background: #F8FAFC;
+      border-left: 4px solid var(--highlight);
+      padding: 13px 16px;
+      border-radius: 0 10px 10px 0;
+      font-size: 13.5px;
+      line-height: 1.55;
+    }
+
+    .code-card {
+      background: var(--code-bg);
+      color: #E2E8F0;
+      padding: 16px 18px;
+      border-radius: 12px;
+      font-family: "Fira Code", Consolas, Monaco, monospace;
+      font-size: 13px;
+      line-height: 1.55;
+      position: relative;
+      overflow-x: auto;
+    }
+    .code-card .kw { color: #7DD3FC; }
+    .code-card .val { color: #FDBA74; }
+    .code-card .cmt { color: #64748B; font-style: italic; }
+
+    .copy-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: rgba(255,255,255,0.22); }
+
+    /* Sağ Canlı Sahne */
+    .panel-right {
+      background: var(--bg-dark);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      padding: 24px;
+      background-image: radial-gradient(rgba(255,255,255,0.08) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    .canvas-label {
+      position: absolute;
+      top: 18px;
+      left: 20px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #E2E8F0;
+      background: rgba(0,0,0,0.35);
+      padding: 5px 10px;
+      border-radius: 6px;
+    }
+
+    /* Hedef Damla Bileşeni */
+    .drop-preview {
+      width: 60px;
+      height: 60px;
+      background: var(--drop-light);
+      border-radius: 0;
+      transform: rotate(0deg);
+      position: relative;
+      transition: all 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .drop-preview.mode-canvas {
+      background: transparent;
+      border: 2px dashed rgba(217,217,217,0.4);
+    }
+
+    .drop-preview.mode-drop {
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+    }
+
+    .drop-preview::after {
+      content: "";
+      width: 60px;
+      height: 60px;
+      background: var(--drop-light);
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-180deg);
+      position: absolute;
+      top: -99px;
+      left: -98px;
+      opacity: 0;
+      transition: all 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: none;
+    }
+
+    .drop-preview.show-after::after {
+      opacity: 1;
+    }
+
+    .drop-preview.show-shadow::after {
+      opacity: 1;
+      box-shadow: -200px -200px var(--drop-light);
+    }
+
+    /* Eksen Simülasyonu (Bonus) */
+    .axis-lab {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+      width: 100%;
+    }
+    .axis-stage {
+      width: 260px;
+      height: 220px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .axis-drop {
+      width: 60px;
+      height: 60px;
+      background: var(--drop-light);
+      border-radius: 50% 50% 50% 0;
+      position: relative;
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .axis-line-x {
+      position: absolute;
+      top: 50%;
+      left: -90px;
+      right: -90px;
+      height: 1px;
+      border-top: 2px dashed #E76F51;
+    }
+    .axis-line-y {
+      position: absolute;
+      left: 50%;
+      top: -90px;
+      bottom: -90px;
+      width: 1px;
+      border-left: 2px dashed #38BDF8;
+    }
+    .axis-tag {
+      position: absolute;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 5px;
+      border-radius: 4px;
+      color: #fff;
+    }
+    .sim-controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .sim-btn {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .sim-btn.active {
+      background: var(--highlight);
+      border-color: var(--highlight);
+    }
+
+    /* Alt Gezinme Çubuğu */
+    .footer-nav {
+      height: 60px;
+      width: 100%;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 28px;
+      flex-shrink: 0;
+    }
+
+    .nav-btn {
+      padding: 9px 18px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .nav-btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .dots { display: flex; gap: 8px; align-items: center; }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #CBD5E1;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .dot.active { width: 24px; border-radius: 999px; background: var(--accent); }
+    .dot.bonus-dot.active { background: var(--highlight); }
+
+    @media (max-width: 860px) {
+      .stage { grid-template-columns: 1fr; grid-template-rows: 1.1fr 0.9fr; }
+      .panel-left { padding: 18px 20px; border-right: none; border-bottom: 1px solid var(--border); }
+      h1 { font-size: 21px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-drop"></span>
+      <span>Tek Div 3 Damla</span>
+    </div>
+    <nav class="tabs" id="tabsContainer"></nav>
+  </header>
+
+  <main class="stage">
+    <section class="panel-left" id="leftContent"></section>
+
+    <section class="panel-right">
+      <div class="canvas-label" id="canvasLabel">Canlı Önizleme</div>
+
+      <div class="drop-preview" id="dropPreview"></div>
+
+      <div class="axis-lab" id="axisLab">
+        <div class="axis-stage">
+          <div class="axis-drop" id="axisDrop">
+            <div class="axis-line-x">
+              <span class="axis-tag" style="right:0; top:-20px; background:#E76F51;">X Ekseni</span>
+            </div>
+            <div class="axis-line-y">
+              <span class="axis-tag" style="top:0; left:6px; background:#38BDF8;">Y Ekseni</span>
+            </div>
+          </div>
+        </div>
+        <div class="sim-controls">
+          <button class="sim-btn active" onclick="setRotateDemo(0, this)">1. Normal (0deg)</button>
+          <button class="sim-btn" onclick="setRotateDemo(-45, this)">2. div: rotate(-45deg)</button>
+          <button class="sim-btn" onclick="setRotateDemo(-225, this)">3. ::after: rotate(-180deg)</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer-nav">
+    <button class="nav-btn" id="prevBtn" onclick="changeStep(-1)">← Önceki Adım</button>
+    <div class="dots" id="dotsContainer"></div>
+    <button class="nav-btn primary" id="nextBtn" onclick="changeStep(1)">Sonraki Adım →</button>
+  </footer>
+
+  <script>
+    const fullCodeText = `<div></div>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  height: 100dvh;
+  background: #2F2F2F;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+div {
+  width: 60px;
+  height: 60px;
+  background: #D9D9D9;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  position: relative;
+}
+div::after {
+  content: "";
+  width: 60px;
+  height: 60px;
+  background: #D9D9D9;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-180deg);
+  position: absolute;
+  top: -99px;
+  left: -98px;
+  box-shadow: -200px -200px #D9D9D9;
+}
+</style>`;
+
+    const steps = [
+      {
+        tab: "1. Tuval",
+        badge: "Adım 1 / 6",
+        title: "Koyu Tuval ve Merkezleme",
+        desc: "Arka planı koyu gri (#2F2F2F) yapıp Flexbox ile ana div elementini ekranın tam ortasına sabitliyoruz.",
+        tip: "Orta damla tam merkezde olduğu için tüm diğer damlaları onun üzerinden konumlandıracağız.",
+        code: `<span class="kw">body</span> {
+  <span class="kw">height</span>: <span class="val">100dvh</span>;
+  <span class="kw">background</span>: <span class="val">#2F2F2F</span>;
+  <span class="kw">display</span>: <span class="val">flex</span>;
+  <span class="kw">justify-content</span>: <span class="val">center</span>;
+  <span class="kw">align-items</span>: <span class="val">center</span>;
+}`,
+        mode: "canvas"
+      },
+      {
+        tab: "2. Damla Formu",
+        badge: "Adım 2 / 6",
+        title: "Kareden Damlaya (border-radius)",
+        desc: "60×60px bir karenin 3 köşesini %50 yuvarlayıp sol-alt köşesini 0 (sivri) bırakıyoruz. Ardından -45° döndürerek sivri ucun tam aşağı bakmasını sağlıyoruz.",
+        tip: "border-radius sırası saat yönündedir: sol-üst (50%), sağ-üst (50%), sağ-alt (50%), sol-alt (0).",
+        code: `<span class="kw">div</span> {
+  <span class="kw">width</span>: <span class="val">60px</span>; <span class="kw">height</span>: <span class="val">60px</span>;
+  <span class="kw">background</span>: <span class="val">#D9D9D9</span>;
+  <span class="kw">border-radius</span>: <span class="val">50% 50% 50% 0</span>;
+  <span class="kw">transform</span>: <span class="val">rotate(-45deg)</span>;
+  <span class="kw">position</span>: <span class="val">relative</span>;
+}`,
+        mode: "drop"
+      },
+      {
+        tab: "3. İkinci Damla",
+        badge: "Adım 3 / 6",
+        title: "::after ile Ters Damla",
+        desc: "Tek div kuralını bozmadan ::after ile aynı boyutta ikinci bir damla oluşturuyoruz. rotate(-180deg) verdiğimizde ebeveynin (-45deg) üzerine binerek yukarı bakan bir damla elde edilir.",
+        tip: "top: -99px; left: -98px; değerleri ebeveynin -45° döndürülmüş eksenine göre çapraz hareket ederek damlayı sağ yatay hizaya taşır.",
+        code: `<span class="kw">div::after</span> {
+  <span class="kw">content</span>: <span class="val">""</span>;
+  <span class="kw">width</span>: <span class="val">60px</span>; <span class="kw">height</span>: <span class="val">60px</span>;
+  <span class="kw">background</span>: <span class="val">#D9D9D9</span>;
+  <span class="kw">border-radius</span>: <span class="val">50% 50% 50% 0</span>;
+  <span class="kw">transform</span>: <span class="val">rotate(-180deg)</span>;
+  <span class="kw">position</span>: <span class="val">absolute</span>;
+  <span class="kw">top</span>: <span class="val">-99px</span>; <span class="kw">left</span>: <span class="val">-98px</span>;
+}`,
+        mode: "after"
+      },
+      {
+        tab: "4. Üçüncü Damla",
+        badge: "Adım 4 / 6",
+        title: "box-shadow ile Klonlama",
+        desc: "::before bile kullanmadan, sadece box-shadow ile ::after damlasının birebir keskin bir kopyasını (-200px -200px) sol tarafa yansıtıyoruz.",
+        tip: "box-shadow bulanıklık (blur) değeri verilmediğinde 0 kabul edilir ve şeklin tam kopyasını oluşturur.",
+        code: `<span class="kw">div::after</span> {
+  <span class="cmt">/* ...önceki kodlar... */</span>
+  <span class="kw">box-shadow</span>: <span class="val">-200px -200px #D9D9D9</span>;
+}`,
+        mode: "shadow"
+      },
+      {
+        tab: "5. Tam Kod",
+        badge: "Adım 5 / 6",
+        title: "Çalışan Tek Div Çözümü",
+        desc: "Sadece bir div ve bir ::after ile 3 damlanın tamamını çizen eksiksiz CSS kodu.",
+        tip: "Kopyala butonuna tıklayarak kodu doğrudan CSSBattle veya kendi projenizde çalıştırabilirsiniz.",
+        code: fullCodeText.replace(/</g, "&lt;").replace(/>/g, "&gt;"),
+        mode: "shadow",
+        copyable: true
+      },
+      {
+        tab: "★ Bonus: Döndürülmüş Eksen",
+        badge: "Bonus Ders — Koordinat Sistemi",
+        isBonus: true,
+        title: "Neden top: -99px; left: -98px ve -200px -200px?",
+        desc: "Ana div üzerinde transform: rotate(-45deg) kullandığınızda, o elementin İÇ EKSENİ (X ve Y) de 45° döner. Bu yüzden içindeki ::after için yukarı/sol gitmek, ekranda çapraz değil tam yatay/dikey kayma yaratır.",
+        tip: "::after ayrıca -180° döndüğü için kendi box-shadow koordinatları da tersine döner. -200px -200px yazmak aslında sağdaki damlayı tam karşıya (sola) taşır!",
+        code: `<span class="cmt">/* 1. Ana div döndüğünde eksen de döner */</span>
+<span class="kw">div</span>        { <span class="kw">transform</span>: <span class="val">rotate(-45deg)</span>; }
+
+<span class="cmt">/* 2. ::after ek olarak 180° döner (toplam -225°) */</span>
+<span class="kw">div::after</span> { <span class="kw">transform</span>: <span class="val">rotate(-180deg)</span>; }
+
+<span class="cmt">/* 3. Eşit X ve Y (-200px, -200px) yatay hizaya düşer */</span>
+<span class="kw">box-shadow</span>: <span class="val">-200px -200px #D9D9D9</span>;`,
+        mode: "axis"
+      }
+    ];
+
+    let currentStep = 0;
+
+    function initUI() {
+      const tabsContainer = document.getElementById("tabsContainer");
+      const dotsContainer = document.getElementById("dotsContainer");
+
+      steps.forEach((step, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "tab-btn" + (step.isBonus ? " bonus-tab" : "");
+        btn.textContent = step.tab;
+        btn.onclick = () => goToStep(idx);
+        tabsContainer.appendChild(btn);
+
+        const dot = document.createElement("div");
+        dot.className = "dot" + (step.isBonus ? " bonus-dot" : "");
+        dot.onclick = () => goToStep(idx);
+        dotsContainer.appendChild(dot);
+      });
+
+      renderStep();
+    }
+
+    function goToStep(index) {
+      if (index < 0 || index >= steps.length) return;
+      currentStep = index;
+      renderStep();
+    }
+
+    function changeStep(delta) {
+      goToStep(currentStep + delta);
+    }
+
+    function copyCode() {
+      navigator.clipboard.writeText(fullCodeText);
+      const btn = document.getElementById("copyBtn");
+      btn.textContent = "Kopyalandı ✓";
+      setTimeout(() => (btn.textContent = "Kopyala"), 1800);
+    }
+
+    function setRotateDemo(deg, btn) {
+      document.querySelectorAll(".sim-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("axisDrop").style.transform = `rotate(${deg}deg)`;
+    }
+
+    function renderStep() {
+      const s = steps[currentStep];
+
+      document.querySelectorAll(".tab-btn").forEach((b, i) => {
+        b.classList.toggle("active", i === currentStep);
+      });
+      document.querySelectorAll(".dot").forEach((d, i) => {
+        d.classList.toggle("active", i === currentStep);
+      });
+
+      document.getElementById("prevBtn").disabled = currentStep === 0;
+      document.getElementById("nextBtn").disabled = currentStep === steps.length - 1;
+
+      const left = document.getElementById("leftContent");
+      left.innerHTML = `
+        <span class="step-badge ${s.isBonus ? "bonus" : ""}">${s.badge}</span>
+        <h1>${s.title}</h1>
+        <p class="desc">${s.desc}</p>
+        <div class="highlight-box"><strong>İpucu:</strong> ${s.tip}</div>
+        <pre class="code-card">${s.copyable ? '<button class="copy-btn" id="copyBtn" onclick="copyCode()">Kopyala</button>' : ''}<code>${s.code}</code></pre>
+      `;
+
+      const drop = document.getElementById("dropPreview");
+      const axisLab = document.getElementById("axisLab");
+      const label = document.getElementById("canvasLabel");
+
+      drop.style.display = "none";
+      axisLab.style.display = "none";
+      drop.className = "drop-preview";
+
+      if (s.mode === "canvas") {
+        drop.style.display = "block";
+        drop.classList.add("mode-canvas");
+        label.textContent = "Sahne: 100dvh Merkez Noktası";
+      } else if (s.mode === "drop") {
+        drop.style.display = "block";
+        drop.classList.add("mode-drop");
+        label.textContent = "Sahne: div (Aşağı Bakan Damla)";
+      } else if (s.mode === "after") {
+        drop.style.display = "block";
+        drop.classList.add("mode-drop", "show-after");
+        label.textContent = "Sahne: div + ::after";
+      } else if (s.mode === "shadow") {
+        drop.style.display = "block";
+        drop.classList.add("mode-drop", "show-shadow");
+        label.textContent = "Sahne: Tamamlanmış 3 Damla";
+      } else if (s.mode === "axis") {
+        axisLab.style.display = "flex";
+        label.textContent = "Simülasyon: Dönen X ve Y Eksenleri";
+      }
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight") changeStep(1);
+      if (e.key === "ArrowLeft") changeStep(-1);
+    });
+
+    initUI();
+  </script>
+</body>
+</html>
